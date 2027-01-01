@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mon dressing — Tenues</title>
+<style>
+:root{color-scheme:dark;--bg:#10131b;--panel:#1a2030;--line:#30394d;--blue:#36a3ff;--muted:#aab4c7}
+*{box-sizing:border-box}body{margin:0;font:16px system-ui,Arial;background:linear-gradient(145deg,#10131b,#17243a);color:#f4f7fc;min-height:100vh}
+header{padding:28px 18px;text-align:center}h1{margin:0;font-size:clamp(28px,6vw,42px)}header p{color:var(--muted);margin:8px 0}
+main{width:min(980px,94%);margin:auto;padding-bottom:40px}.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 16px}
+button,.tab{border:0;border-radius:10px;padding:11px 15px;background:#29354b;color:white;font:inherit;cursor:pointer}
+button.primary,.tab.active{background:var(--blue);color:#071321;font-weight:700}button.danger{background:#562c3b}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px;margin-bottom:16px}
+h2{font-size:21px;margin:0 0 14px}form{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;align-items:end}
+label{display:grid;gap:6px;color:var(--muted);font-size:14px}input,select{width:100%;padding:11px;border:1px solid var(--line);border-radius:9px;background:#111827;color:white;font:inherit}
+.items{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}
+.item,.outfit{background:#111827;border:1px solid var(--line);border-radius:12px;padding:12px}
+.item strong,.outfit strong{display:block;margin-bottom:5px}.meta{color:var(--muted);font-size:13px;margin-bottom:10px}
+.actions{display:flex;gap:7px;flex-wrap:wrap}.actions button{font-size:13px;padding:8px 10px}
+.checks{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px;margin:12px 0}
+.check{display:flex;align-items:center;gap:8px;background:#111827;padding:9px;border-radius:8px}.check input{width:auto}
+.empty{color:var(--muted);padding:10px 0}.hidden{display:none!important}.hint{color:var(--muted);font-size:13px;line-height:1.5}
+.brand-badge{display:flex;align-items:center;justify-content:center;min-height:76px;margin-bottom:10px;padding:10px;border-radius:10px;background:linear-gradient(135deg,#24344d,#111827);border:1px solid #3b4b66;text-align:center;font-size:19px;font-weight:800;letter-spacing:.3px;color:#eaf5ff}
+.brand-badge small{display:block;font-size:10px;letter-spacing:1.5px;color:#91caff;font-weight:600;margin-top:3px}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:15px}
+</style>
+</head>
+<body>
+<header><h1>👕 Mon dressing</h1><p>Ajoute tes vêtements, compose tes tenues et garde tes idées sur cet appareil.</p></header>
+<main>
+ <nav class="tabs">
+  <button class="tab active" data-tab="wardrobe">Mes vêtements</button>
+  <button class="tab" data-tab="create">Créer une tenue</button>
+  <button class="tab" data-tab="saved">Mes tenues</button>
+ </nav>
+ <section id="wardrobe" class="panel">
+  <h2>Ajouter un vêtement ou des chaussures</h2>
+  <form id="clothesForm">
+   <label>Nom (facultatif)<input id="name" placeholder="Ex. Hoodie bleu" maxlength="45"></label>
+   <label>Catégorie<select id="category"><option>Haut</option><option>Bas</option><option>Chaussures</option><option>Veste / manteau</option><option>Accessoire</option></select></label>
+   <label>Type<select id="type"></select></label>
+   <label>Marque<input id="brand" list="brandOptions" placeholder="Rechercher une marque" autocomplete="off"><datalist id="brandOptions"></datalist></label>
+   <label>Couleur<input id="color" placeholder="Ex. Bleu marine" maxlength="30"></label>
+   <button class="primary" type="submit">＋ Ajouter</button>
+  </form>
+  <p class="hint">Choisis une catégorie, puis un type et une marque. Le nom est facultatif. Le badge de marque est une représentation graphique avec son nom, pas son logo officiel.</p>
+  <h2 style="margin-top:22px">Mon dressing</h2><div id="clothesList" class="items"></div>
+ </section>
+ <section id="create" class="panel hidden">
+  <h2>Composer une tenue</h2>
+  <form id="outfitForm">
+   <label>Nom de la tenue<input id="outfitName" placeholder="Ex. Tenue du week-end" required maxlength="45"></label>
+   <button class="primary" type="submit">Enregistrer la tenue</button>
+  </form>
+  <p class="hint">Coche les vêtements que tu veux associer :</p>
+  <div id="pickList" class="checks"></div>
+  <p id="noClothes" class="empty hidden">Ajoute d'abord des vêtements dans « Mes vêtements ».</p>
+ </section>
+ <section id="saved" class="panel hidden">
+  <h2>Mes tenues enregistrées</h2><div id="outfitsList" class="items"></div>
+ </section>
+ <footer>Les données restent dans le stockage local de ce navigateur. Elles ne sont pas synchronisées entre appareils.</footer>
+</main>
+<script>
+const KEY='mon-dressing-v1';
+let data=JSON.parse(localStorage.getItem(KEY)||'{"clothes":[],"outfits":[]}');
+const $=id=>document.getElementById(id);
+const brands=[
+'Nike','Adidas','Puma','Lacoste','The North Face','Tommy Hilfiger','Jordan','Under Armour','New Balance','Saucony','Kiabi','Gémo','H&M','Cache Cache','Gertrude','Zara',
+'ASICS','Reebok','Converse','Vans','Fila','Champion','Ellesse','Kappa','Umbro','Mizuno','Salomon','On Running','Brooks','Hoka','Merrell','Timberland','Dr. Martens','Clarks','Birkenstock','Crocs',
+'Carhartt','Carhartt WIP','Stüssy','Supreme','Dickies','Levi’s','Lee','Wrangler','G-Star RAW','Diesel','The Kooples','Celio','Jules','Bonobo','JACK & JONES','Only','Vero Moda','Bershka','Pull&Bear','Stradivarius','Mango','Uniqlo','C&A','Primark','Etam','Promod','Camaïeu','Jennyfer','Morgan','Maison 123','IKKS','Sandro','Maje','Comptoir des Cotonniers',
+'Ralph Lauren','Calvin Klein','Guess','Hugo Boss','Boss','Armani Exchange','Emporio Armani','Lacoste Sport','Fred Perry','Gant','Tommy Jeans','Pepe Jeans','Superdry','Scotch & Soda','Napapijri','Patagonia','Columbia','Salewa','Arc’teryx','Helly Hansen','Quechua','Forclaz','Picture Organic Clothing','Element','DC Shoes',' éS','Globe','Volcom','Rip Curl','Quiksilver','Billabong','O’Neill','Roxy','Obey','New Era','’47 Brand','A.P.C.','AMI Paris','Comme des Garçons','Kenzo','Givenchy','Balenciaga','Moncler','Stone Island','Ami Paris','Gertrude + Gaston','Faguo','1083','Le Coq Sportif','Teddy Smith','Kaporal','Project X Paris','Sixth June','Unkut','Lyle & Scott','Selected','Matinique','Armor-Lux','Petit Bateau','Jacadi','Tape à l’œil','Okaïdi','Vertbaudet','Sergent Major','Zadig & Voltaire','Desigual','Molly Bracken','Grace & Mila','La Redoute Collections'
+].map(x=>x.trim()).filter(Boolean);
+const types={
+'Haut':['T-shirt','Polo','Chemise','Sweat','Hoodie','Pull','Débardeur','Top'],
+'Bas':['Jean','Pantalon','Jogging','Short','Legging','Pantalon cargo','Chino'],
+'Chaussures':['Baskets','Running','Skate','Crampons','Chaussures de ville','Bottes','Sandales','Tongs','Chaussures de randonnée'],
+'Veste / manteau':['Veste','Blouson','Doudoune','Manteau','Parka','Coupe-vent','Veste en jean'],
+'Accessoire':['Casquette','Bonnet','Écharpe','Sac','Ceinture','Chaussettes','Lunettes']
+};
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function fillTypes(){const cat=$('category').value;const old=$('type').value;$('type').innerHTML=types[cat].map(t=>`<option>${esc(t)}</option>`).join('');if(types[cat].includes(old))$('type').value=old}
+$('category').addEventListener('change',fillTypes);
+$('brandOptions').innerHTML=brands.map(b=>`<option value="${esc(b)}"></option>`).join('');
+fillTypes();
+function save(){localStorage.setItem(KEY,JSON.stringify(data));render()}
+function showTab(tab){document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));['wardrobe','create','saved'].forEach(id=>$(id).classList.toggle('hidden',id!==tab));if(tab==='create')renderPicker()}
+document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>showTab(b.dataset.tab)));
+$('clothesForm').addEventListener('submit',e=>{
+ e.preventDefault();
+ const brand=$('brand').value.trim();
+ const name=$('name').value.trim() || `${$('type').value}${brand?' · '+brand:''}`;
+ data.clothes.push({id:crypto.randomUUID(),name,category:$('category').value,type:$('type').value,brand,color:$('color').value.trim()});
+ e.target.reset();fillTypes();save()
+});
+function brandVisual(brand){return brand?`<div class="brand-badge">${esc(brand)}<small>MARQUE</small></div>`:`<div class="brand-badge">SANS MARQUE</div>`}
+function render(){
+ $('clothesList').innerHTML=data.clothes.length?data.clothes.map(c=>`<article class="item">${brandVisual(c.brand||'')}<strong>${esc(c.name)}</strong><div class="meta">${esc(c.category||'')}${c.type?' · '+esc(c.type):''}${c.color?' · '+esc(c.color):''}</div><div class="actions"><button class="danger" onclick="removeCloth('${c.id}')">Supprimer</button></div></article>`).join(''):'<p class="empty">Ton dressing est vide pour le moment.</p>';
+ renderPicker();
+ $('outfitsList').innerHTML=data.outfits.length?data.outfits.map(o=>`<article class="outfit"><strong>${esc(o.name)}</strong><div class="meta">${o.items.length} pièce(s)</div><div>${o.items.map(id=>{let c=data.clothes.find(x=>x.id===id);return c?`<div>• ${esc(c.name)} <span class="meta">(${esc(c.category)}${c.type?' · '+esc(c.type):''}${c.brand?' · '+esc(c.brand):''})</span></div>`:''}).join('')}</div><div class="actions" style="margin-top:12px"><button class="danger" onclick="removeOutfit('${o.id}')">Supprimer la tenue</button></div></article>`).join(''):'<p class="empty">Aucune tenue enregistrée.</p>';
+}
+function renderPicker(){ $('noClothes').classList.toggle('hidden',data.clothes.length>0);$('pickList').innerHTML=data.clothes.map(c=>`<label class="check"><input type="checkbox" value="${esc(c.id)}"><span>${esc(c.name)} <small class="meta">· ${esc(c.category)}${c.brand?' · '+esc(c.brand):''}</small></span></label>`).join('')}
+$('outfitForm').addEventListener('submit',e=>{e.preventDefault();let ids=[...document.querySelectorAll('#pickList input:checked')].map(x=>x.value);if(!ids.length){alert('Choisis au moins un vêtement.');return}data.outfits.push({id:crypto.randomUUID(),name:$('outfitName').value.trim(),items:ids});$('outfitName').value='';save();showTab('saved')});
+function removeCloth(id){if(!confirm('Supprimer ce vêtement ? Il sera aussi retiré des tenues.'))return;data.clothes=data.clothes.filter(c=>c.id!==id);data.outfits.forEach(o=>o.items=o.items.filter(x=>x!==id));save()}
+function removeOutfit(id){if(confirm('Supprimer cette tenue ?')){data.outfits=data.outfits.filter(o=>o.id!==id);save()}}
+render();
+</script>
+</body></html>
